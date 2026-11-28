@@ -59,7 +59,7 @@ bool isSphereInFrustum(float3 P, float radius, float3 frustumCenter, float3[] F)
         if(dist > 0 || -dist < radius) success++;
     }
 
-    //Top
+    //Bottom
     {
 
         float3 A = frustum[2];
@@ -70,7 +70,7 @@ bool isSphereInFrustum(float3 P, float radius, float3 frustumCenter, float3[] F)
         if(dist > 0 || -dist < radius) success++;
     }
 
-    //Bottom
+    //Top
     {
 
         float3 A = frustum[0];
@@ -89,7 +89,7 @@ bool isSphereInFrustum(float3 P, float radius, float3 frustumCenter, float3[] F)
 
 
 [numthreads(1, 1, 1)]
-void computeMain(int3 dispatch_ID: SV_DispatchThreadID, int3 group_id: SV_GroupID, uniform int tiles_w, uniform int tiles_h, uniform int tile_size, uniform int w, uniform int h, uniform int light_count, uniform int radius) {
+void computeMain(int3 dispatch_ID: SV_DispatchThreadID, int3 group_id: SV_GroupID, uniform int tiles_w, uniform int tiles_h, uniform int w, uniform int h, uniform int light_count, uniform float radius) {
 
     int index = group_id.y * tiles_w + group_id.x;
 
@@ -99,14 +99,14 @@ void computeMain(int3 dispatch_ID: SV_DispatchThreadID, int3 group_id: SV_GroupI
     Camera camera = scene_desc[0].camera;
     float3 camera_position = float3(camera.invView[0][3], camera.invView[1][3], camera.invView[2][3]);
 
-    float depth = 0.1;
+    float depth = 1;
 
     float3 tr = unproject(ndc + size, depth, camera.invView, camera.invProj);
     float3 tl = unproject(ndc + float2(0, size.y), depth, camera.invView, camera.invProj);
     float3 br = unproject(ndc + float2(size.x, 0), depth, camera.invView, camera.invProj);
     float3 bl = unproject(ndc, depth, camera.invView, camera.invProj);
 
-    tiled_lighting_data[index] = float4(0.1, 0.1, 1, 1);
+    tiled_lighting_data[index] = float4(1, 1, 1, 1);
 
 
 
@@ -114,6 +114,9 @@ void computeMain(int3 dispatch_ID: SV_DispatchThreadID, int3 group_id: SV_GroupI
 
         Light light = scene_desc[0].lights[light_index];
         float3 light_pos_ws = float3(light.invView[0][3], light.invView[1][3], light.invView[2][3]);
+
+
+
 
         if(isSphereInFrustum(light_pos_ws, radius, camera_position, {tr, tl, br, bl})) {
             tiled_lighting_data[index] = float4(1.0 - (light_index / 10), 0.35, 0.0, 1.0);

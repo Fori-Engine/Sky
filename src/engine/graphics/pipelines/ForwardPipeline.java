@@ -697,6 +697,12 @@ public class ForwardPipeline extends RenderPipeline {
         compositor.getTransform().identity();
         compositor.getOrigin().set(0, 0, 0, 1);
 
+        //Reset internal state
+        wireframeVertexBuffers[sceneRenderer.getFrameIndex()].get().clear();
+        uiVertexBuffers[sceneRenderer.getFrameIndex()].get().clear();
+        uiIndexBuffers[sceneRenderer.getFrameIndex()].get().clear();
+
+
         //Update UI shaders
         uiShaderProgram.setTextures(sceneRenderer.getFrameIndex(), new DescriptorUpdate<>("input_textures", nSceneColorTextures[sceneRenderer.getFrameIndex()]).arrayIndex(0));
         uiShaderProgram.setSamplers(sceneRenderer.getFrameIndex(), new DescriptorUpdate<>("input_samplers", sampler).arrayIndex(0));
@@ -827,10 +833,6 @@ public class ForwardPipeline extends RenderPipeline {
             );
         }
 
-        //Reset internal state
-        wireframeVertexBuffers[sceneRenderer.getFrameIndex()].get().clear();
-        uiVertexBuffers[sceneRenderer.getFrameIndex()].get().clear();
-        uiIndexBuffers[sceneRenderer.getFrameIndex()].get().clear();
 
         //Compositing
         Color color = new Color(3, 3, 3, 1);
@@ -922,14 +924,13 @@ public class ForwardPipeline extends RenderPipeline {
 
 
             try (MemoryStack stack = stackPush()) {
-                ByteBuffer pPushConstants = stack.calloc(Integer.BYTES * 7);
+                ByteBuffer pPushConstants = stack.calloc(Integer.BYTES * 5 + Float.BYTES);
                 pPushConstants.putInt(tilesW);
                 pPushConstants.putInt(tilesH);
-                pPushConstants.putInt(TileSize);
                 pPushConstants.putInt(sceneRenderer.getWidth());
                 pPushConstants.putInt(sceneRenderer.getHeight());
                 pPushConstants.putInt(lights.size());
-                pPushConstants.putInt((int) radius);
+                pPushConstants.putFloat(radius);
                 tilingPass.setPushConstants(pPushConstants);
             }
             tilingPass.dispatch(
